@@ -154,7 +154,7 @@
       background-color: var(--accent-soft);
     }
 
-    /* カード共通 */
+    /* カード共通（シャドウなし） */
     .card {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -168,10 +168,6 @@
       grid-template-columns: 1fr 1fr;
       gap: 16px;
       margin-bottom: 16px;
-    }
-
-    .form-full {
-      margin-bottom: 18px;
     }
 
     @media (max-width: 580px) {
@@ -203,8 +199,12 @@
       color: var(--accent-primary);
     }
 
+    .input-with-action {
+      display: flex;
+      gap: 8px;
+    }
+
     input[type="text"],
-    input[type="url"],
     select {
       width: 100%;
       background-color: var(--bg-input);
@@ -217,9 +217,7 @@
       transition: border-color 0.15s, background-color 0.15s;
     }
 
-    input[type="text"]:focus,
-    input[type="url"]:focus,
-    select:focus {
+    input[type="text"]:focus {
       border-color: var(--border-focus);
     }
 
@@ -230,6 +228,84 @@
     .hint-text {
       font-size: 0.74rem;
       color: var(--text-muted);
+    }
+
+    /* 独自デザインカスタムセレクト（プルダウン） */
+    .custom-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .custom-select-trigger {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s;
+    }
+
+    .custom-select-trigger:hover {
+      border-color: var(--border-strong);
+    }
+
+    .custom-select-trigger svg {
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .custom-select-wrap.open .custom-select-trigger {
+      border-color: var(--border-focus);
+    }
+
+    .custom-select-wrap.open .custom-select-trigger svg {
+      transform: rotate(180deg);
+      color: var(--accent-primary);
+    }
+
+    .custom-options {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      box-shadow: none; /* シャドウなし指定を厳守 */
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+
+    .custom-select-wrap.open .custom-options {
+      display: block;
+    }
+
+    .custom-option {
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.1s, color 0.1s;
+    }
+
+    .custom-option:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent-primary);
+    }
+
+    .custom-option.selected {
+      background-color: var(--accent-soft);
+      font-weight: 600;
+      color: var(--accent-primary);
     }
 
     /* コントロールバー */
@@ -259,6 +335,11 @@
       width: auto;
       padding: 7px 10px;
       font-size: 0.84rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-primary);
+      outline: none;
     }
 
     .btn-group {
@@ -533,21 +614,6 @@
 
     <!-- 設定・操作カード -->
     <section class="card">
-      <div class="form-full">
-        <div class="field">
-          <label for="gasUrlInput">
-            <!-- Lucide: server -->
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
-              <line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>
-            </svg>
-            GAS プロキシ URL
-          </label>
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-          <span class="hint-text">デプロイしたGoogle Apps ScriptのウェブアプリURL</span>
-        </div>
-      </div>
-
       <div class="form-grid">
         <div class="field">
           <label for="projectIdInput">
@@ -558,12 +624,21 @@
             </svg>
             プロジェクトID
           </label>
-          <input type="text" id="projectIdInput" placeholder="例: 104" inputmode="numeric" />
-          <span class="hint-text">ScratchプロジェクトURLの末尾の数字</span>
+          <div class="input-with-action">
+            <input type="text" id="projectIdInput" placeholder="例: 104" inputmode="numeric" />
+            <button type="button" id="fetchVarsBtn" class="btn-secondary" title="変数一覧を取得">
+              <!-- Lucide: search -->
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              変数取得
+            </button>
+          </div>
+          <span class="hint-text">ID入力後に「変数取得」を押すとクラウド変数一覧が読み込まれます</span>
         </div>
 
         <div class="field">
-          <label for="varNameInput">
+          <label id="varSelectLabel">
             <!-- Lucide: variable -->
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 21s-4-3-4-9 4-9 4-9"/><path d="M16 3s4 3 4 9-4 9-4 9"/>
@@ -571,8 +646,21 @@
             </svg>
             クラウド変数名
           </label>
-          <input type="text" id="varNameInput" placeholder="例: score（記号は省略可）" />
-          <span class="hint-text">先頭のクラウド記号は自動的に補完されます</span>
+          <!-- 独自デザインカスタムセレクト -->
+          <div id="customSelectWrap" class="custom-select-wrap">
+            <div id="customSelectTrigger" class="custom-select-trigger">
+              <span id="customSelectValueText" style="color: var(--text-muted);">変数を選択してください</span>
+              <!-- Lucide: chevron-down -->
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+            <div id="customOptionsContainer" class="custom-options">
+              <div class="custom-option" style="color: var(--text-muted); cursor: default;">先にプロジェクトIDを入力してください</div>
+            </div>
+          </div>
+          <input type="hidden" id="varNameInput" value="" />
+          <span class="hint-text">一覧から監視する変数を選んでください</span>
         </div>
       </div>
 
@@ -643,7 +731,7 @@
         </div>
 
         <div id="valueDisplay" class="value-display is-placeholder">
-          GAS URL・プロジェクトID・変数名を入力して「監視開始」を押してください
+          プロジェクトIDを入力して「変数取得」または「監視開始」を押してください
         </div>
 
         <div class="meta-grid">
@@ -704,11 +792,20 @@
   </div>
 
   <script>
+    // ▼ ここにご自身のGASウェブアプリのURLを設定してください
+    const GAS_PROXY_URL = "https://script.google.com/macros/s/AKfycbynLnHozPYkKJXfFpqRB0m-rgYx-qXoJ_SyWj9NOmSbJE2hRBnvrew6Al0E5FCBykg_Mg/exec";
     const SECRET_TOKEN = "cors-yu1000-proxy";
 
-    const gasUrlInput = document.getElementById("gasUrlInput");
     const projectIdInput = document.getElementById("projectIdInput");
+    const fetchVarsBtn = document.getElementById("fetchVarsBtn");
     const varNameInput = document.getElementById("varNameInput");
+    
+    // カスタムセレクト要素
+    const customSelectWrap = document.getElementById("customSelectWrap");
+    const customSelectTrigger = document.getElementById("customSelectTrigger");
+    const customSelectValueText = document.getElementById("customSelectValueText");
+    const customOptionsContainer = document.getElementById("customOptionsContainer");
+
     const intervalSelect = document.getElementById("intervalSelect");
     const startBtn = document.getElementById("startBtn");
     const stopBtn = document.getElementById("stopBtn");
@@ -734,12 +831,57 @@
     let currentValue = null;
     let historyItems = [];
 
-    // 入力値の復元
-    gasUrlInput.value = localStorage.getItem("scratch_monitor_gas_url") || "";
-    projectIdInput.value = localStorage.getItem("scratch_monitor_project_id") || "";
-    varNameInput.value = localStorage.getItem("scratch_monitor_var_name") || "";
+    // --- カスタムセレクトの開閉ロジック ---
+    customSelectTrigger.addEventListener("click", () => {
+      customSelectWrap.classList.toggle("open");
+    });
 
-    // テーマ設定の初期化（確実に data-theme を body に反映）
+    document.addEventListener("click", (e) => {
+      if (!customSelectWrap.contains(e.target)) {
+        customSelectWrap.classList.remove("open");
+      }
+    });
+
+    function setCustomSelectValue(value, label) {
+      varNameInput.value = value;
+      customSelectValueText.textContent = label;
+      customSelectValueText.style.color = "var(--text-primary)";
+      customSelectWrap.classList.remove("open");
+
+      // 選択スタイルの更新
+      const options = customOptionsContainer.querySelectorAll(".custom-option");
+      options.forEach(opt => {
+        if (opt.getAttribute("data-value") === value) {
+          opt.classList.add("selected");
+        } else {
+          opt.classList.remove("selected");
+        }
+      });
+    }
+
+    function populateCustomOptions(varNames) {
+      if (!varNames || varNames.length === 0) {
+        customOptionsContainer.innerHTML = `<div class="custom-option" style="color: var(--text-muted); cursor: default;">クラウド変数が見つかりません</div>`;
+        return;
+      }
+
+      customOptionsContainer.innerHTML = varNames.map(name => {
+        const cleanName = name.replace(/^\u2601\s*/, "");
+        return `<div class="custom-option" data-value="${escapeHtml(cleanName)}">${escapeHtml(name)}</div>`;
+      }).join("");
+
+      // 各オプションにクリックイベント付与
+      customOptionsContainer.querySelectorAll(".custom-option").forEach(opt => {
+        const val = opt.getAttribute("data-value");
+        if (val) {
+          opt.addEventListener("click", () => {
+            setCustomSelectValue(val, opt.textContent);
+          });
+        }
+      });
+    }
+
+    // --- テーマ設定 ---
     function applyTheme(theme) {
       document.body.setAttribute("data-theme", theme);
       localStorage.setItem("scratch_monitor_theme", theme);
@@ -818,32 +960,77 @@
       `).join("");
     }
 
-    async function fetchCloudVariable(gasBaseUrl, projectId, targetVarName) {
-      const url = new URL(gasBaseUrl);
+    // --- 変数一覧の取得 ---
+    async function fetchVariableList(projectId) {
+      if (!projectId || !/^\d+$/.test(projectId)) {
+        showError("有効な数値のプロジェクトIDを入力してください。");
+        return null;
+      }
+
+      const url = new URL(GAS_PROXY_URL);
       url.searchParams.set("projectid", projectId);
       url.searchParams.set("origin", window.location.origin);
       url.searchParams.set("token", SECRET_TOKEN);
 
       try {
-        const res = await fetch(url.toString(), {
-          method: "GET",
-          mode: "cors"
+        const res = await fetch(url.toString(), { method: "GET", mode: "cors" });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
+        const data = await res.json();
+        if (data && !Array.isArray(data) && data.error) throw new Error(data.error);
+        if (!Array.isArray(data)) throw new Error("不正なレスポンス形式です");
+
+        hideError();
+        // ログからユニークな変数名を抽出
+        const varSet = new Set();
+        data.forEach(entry => {
+          if (entry && entry.name) {
+            varSet.add(entry.name);
+          }
         });
+        return Array.from(varSet);
+      } catch (err) {
+        showError(`変数一覧の取得に失敗しました: ${err.message}`);
+        return null;
+      }
+    }
 
-        if (!res.ok) {
-          throw new Error(`HTTPエラー (${res.status})`);
+    fetchVarsBtn.addEventListener("click", async () => {
+      const projectId = projectIdInput.value.trim();
+      fetchVarsBtn.disabled = true;
+      fetchVarsBtn.textContent = "取得中...";
+
+      const vars = await fetchVariableList(projectId);
+      if (vars) {
+        populateCustomOptions(vars);
+        if (vars.length > 0) {
+          const firstClean = vars[0].replace(/^\u2601\s*/, "");
+          setCustomSelectValue(firstClean, vars[0]);
         }
+      }
 
+      fetchVarsBtn.disabled = false;
+      fetchVarsBtn.innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>変数取得
+      `;
+    });
+
+    // --- クラウド変数のリアルタイムポーリング ---
+    async function fetchCloudVariable(projectId, targetVarName) {
+      const url = new URL(GAS_PROXY_URL);
+      url.searchParams.set("projectid", projectId);
+      url.searchParams.set("origin", window.location.origin);
+      url.searchParams.set("token", SECRET_TOKEN);
+
+      try {
+        const res = await fetch(url.toString(), { method: "GET", mode: "cors" });
+        if (!res.ok) throw new Error(`HTTPエラー (${res.status})`);
         const data = await res.json();
         metaFetchTime.textContent = formatTime(new Date());
 
-        if (data && !Array.isArray(data) && data.error) {
-          throw new Error(data.error);
-        }
-
-        if (!Array.isArray(data)) {
-          throw new Error("不正なレスポンス形式です");
-        }
+        if (data && !Array.isArray(data) && data.error) throw new Error(data.error);
+        if (!Array.isArray(data)) throw new Error("不正なレスポンス形式です");
 
         const targetNoSpace = targetVarName.replace(/^\u2601\s*/, "\u2601");
         const matched = data.find(entry => {
@@ -880,38 +1067,26 @@
             user: matched.user || "不明",
             time: varDateStr
           });
-          if (historyItems.length > 10) {
-            historyItems.pop();
-          }
+          if (historyItems.length > 10) historyItems.pop();
           renderHistory();
         }
       } catch (err) {
-        console.error("Fetch Error:", err);
         showError(`データ取得に失敗しました: ${err.message}`);
       }
     }
 
-    function startMonitoring() {
-      const gasBaseUrl = gasUrlInput.value.trim();
+    async function startMonitoring() {
       const projectId = projectIdInput.value.trim();
       const targetVarName = normalizeVarName(varNameInput.value);
 
-      if (!gasBaseUrl) {
-        showError("GASプロキシのURLを入力してください。");
-        return;
-      }
       if (!projectId || !/^\d+$/.test(projectId)) {
         showError("有効な数値のプロジェクトIDを入力してください。");
         return;
       }
       if (!targetVarName) {
-        showError("監視するクラウド変数名を入力してください。");
+        showError("監視するクラウド変数を選択または入力してください。");
         return;
       }
-
-      localStorage.setItem("scratch_monitor_gas_url", gasBaseUrl);
-      localStorage.setItem("scratch_monitor_project_id", projectId);
-      localStorage.setItem("scratch_monitor_var_name", varNameInput.value.trim());
 
       stopMonitoring();
       hideError();
@@ -927,14 +1102,13 @@
 
       startBtn.disabled = true;
       stopBtn.disabled = false;
-      gasUrlInput.disabled = true;
       projectIdInput.disabled = true;
-      varNameInput.disabled = true;
+      customSelectTrigger.style.pointerEvents = "none";
 
       const intervalMs = Number(intervalSelect.value);
-      fetchCloudVariable(gasBaseUrl, projectId, targetVarName);
+      fetchCloudVariable(projectId, targetVarName);
       timerId = setInterval(() => {
-        fetchCloudVariable(gasBaseUrl, projectId, targetVarName);
+        fetchCloudVariable(projectId, targetVarName);
       }, intervalMs);
     }
 
@@ -945,18 +1119,15 @@
       }
       startBtn.disabled = false;
       stopBtn.disabled = true;
-      gasUrlInput.disabled = false;
       projectIdInput.disabled = false;
-      varNameInput.disabled = false;
+      customSelectTrigger.style.pointerEvents = "auto";
     }
 
     startBtn.addEventListener("click", startMonitoring);
     stopBtn.addEventListener("click", stopMonitoring);
 
     intervalSelect.addEventListener("change", () => {
-      if (timerId !== null) {
-        startMonitoring();
-      }
+      if (timerId !== null) startMonitoring();
     });
 
     copyBtn.addEventListener("click", async () => {
@@ -964,11 +1135,35 @@
       try {
         await navigator.clipboard.writeText(String(currentValue));
         copyBtnText.textContent = "コピー完了";
-        setTimeout(() => {
-          copyBtnText.textContent = "コピー";
-        }, 1500);
+        setTimeout(() => { copyBtnText.textContent = "コピー"; }, 1500);
       } catch {
         showError("クリップボードへのコピーに失敗しました。");
+      }
+    });
+
+    // --- URLパラメータ（?projectid=xxx&var=yyy）の自動読み込み ---
+    window.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(window.location.search);
+      const qProject = params.get("projectid");
+      const qVar = params.get("var");
+
+      if (qProject) {
+        projectIdInput.value = qProject;
+        if (qVar) {
+          setCustomSelectValue(qVar, normalizeVarName(qVar));
+        }
+        // 変数一覧を裏で取得してカスタムセレクトに反映
+        const vars = await fetchVariableList(qProject);
+        if (vars) {
+          populateCustomOptions(vars);
+          if (qVar) {
+            setCustomSelectValue(qVar, normalizeVarName(qVar));
+          }
+        }
+        // もしプロジェクトIDと変数名が両方揃っていれば自動で監視開始
+        if (qProject && qVar) {
+          startMonitoring();
+        }
       }
     });
   </script>
