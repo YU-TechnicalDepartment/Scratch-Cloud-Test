@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scratch Cloud Variable Monitor</title>
+  <style>
+    /* ダークモード（デフォルト） */
+    :root,
+    body[data-theme="dark"] {
+      --bg-base: #111015;
+      --bg-surface: #1a1822;
+      --bg-elevated: #23202e;
+      --bg-input: #14121a;
+
+      --border-subtle: #2e2a3d;
+      --border-strong: #3f3954;
+      --border-focus: #855cd6;
+
+      --text-primary: #f3f1f8;
+      --text-secondary: #a69eb8;
+      --text-muted: #6e6680;
+
+      --accent-primary: #855cd6;
+      --accent-hover: #9771e3;
+      --accent-soft: #2a213d;
+      --accent-soft-border: #3c2f59;
+      --accent-soft-text: #c3aaf5;
+      --accent-secondary: #6875e0;
+      --accent-magenta: #b05cd6;
+      --flash-bg: #21182e;
+
+      --status-error: #e0637c;
+      --status-error-bg: #331c24;
+      --status-error-border: #522936;
+    }
+
+    /* ライトモード */
+    body[data-theme="light"] {
+      --bg-base: #f2eff7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f7f5fb;
+      --bg-input: #ede9f5;
+
+      --border-subtle: #dfd9eb;
+      --border-strong: #cbc1de;
+      --border-focus: #855cd6;
+
+      --text-primary: #1c1826;
+      --text-secondary: #58506b;
+      --text-muted: #847b99;
+
+      --accent-primary: #855cd6;
+      --accent-hover: #7349c7;
+      --accent-soft: #efe9fa;
+      --accent-soft-border: #d5c6f2;
+      --accent-soft-text: #663eb5;
+      --accent-secondary: #5c6ad6;
+      --accent-magenta: #a349cc;
+      --flash-bg: #ebe1fa;
+
+      --status-error: #b82c48;
+      --status-error-bg: #fce8ec;
+      --status-error-border: #f2c2cc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 36px 20px;
+      line-height: 1.5;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ヘッダー */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 24px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background-color: var(--accent-soft);
+      color: var(--accent-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--accent-soft-border);
+      flex-shrink: 0;
+    }
+
+    .header-title h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header-title p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* テーマ切替ボタン */
+    .theme-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      background-color: var(--accent-soft);
+    }
+
+    /* カード共通 */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    /* 設定フォーム */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-full {
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 580px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field label svg {
+      color: var(--accent-primary);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    select {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    select:focus {
+      border-color: var(--border-focus);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .hint-text {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* コントロールバー */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .interval-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .interval-group svg {
+      color: var(--accent-secondary);
+    }
+
+    .interval-group select {
+      width: auto;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background-color: var(--accent-soft);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 値表示エリア */
+    .monitor-panel {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .monitor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .var-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      background-color: var(--accent-soft);
+      color: var(--accent-soft-text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--accent-soft-border);
+    }
+
+    .copy-btn {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .copy-btn:hover:not(:disabled) {
+      color: var(--accent-primary);
+      border-color: var(--accent-primary);
+    }
+
+    .value-display {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 18px 20px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-all;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      transition: border-color 0.25s, background-color 0.25s;
+    }
+
+    .value-display.is-placeholder {
+      font-size: 0.92rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-family: inherit;
+    }
+
+    .value-display.flash-update {
+      border-color: var(--accent-magenta);
+      background-color: var(--flash-bg);
+    }
+
+    /* メタ情報グリッド */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 580px) {
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meta-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .meta-label svg {
+      color: var(--accent-secondary);
+    }
+
+    .meta-value {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 履歴リスト */
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .history-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .history-title svg {
+      color: var(--accent-primary);
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      font-size: 0.82rem;
+    }
+
+    .history-val {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      color: var(--text-primary);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+
+    .error-banner {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background-color: var(--status-error-bg);
+      border: 1px solid var(--status-error-border);
+      color: var(--status-error);
+      font-size: 0.83rem;
+      margin-top: 14px;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="container">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div class="header-title">
+        <div class="logo-badge" aria-hidden="true">
+          <!-- Lucide: cloud -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Scratch Cloud Variable Monitor</h1>
+          <p>GASプロキシ経由でクラウド変数をリアルタイム監視</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="themeToggleBtn" class="theme-btn" title="テーマ切替" aria-label="ライトモードとダークモードの切り替え">
+          <!-- Lucide: sun -->
+          <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+            <path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <!-- Lucide: moon -->
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 設定・操作カード -->
+    <section class="card">
+      <div class="form-full">
+        <div class="field">
+          <label for="gasUrlInput">
+            <!-- Lucide: server -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
+              <line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>
+            </svg>
+            GAS プロキシ URL
+          </label>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+          <span class="hint-text">デプロイしたGoogle Apps ScriptのウェブアプリURL</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="projectIdInput">
+            <!-- Lucide: hash -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/>
+              <line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>
+            </svg>
+            プロジェクトID
+          </label>
+          <input type="text" id="projectIdInput" placeholder="例: 104" inputmode="numeric" />
+          <span class="hint-text">ScratchプロジェクトURLの末尾の数字</span>
+        </div>
+
+        <div class="field">
+          <label for="varNameInput">
+            <!-- Lucide: variable -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 21s-4-3-4-9 4-9 4-9"/><path d="M16 3s4 3 4 9-4 9-4 9"/>
+              <line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/>
+            </svg>
+            クラウド変数名
+          </label>
+          <input type="text" id="varNameInput" placeholder="例: score（記号は省略可）" />
+          <span class="hint-text">先頭のクラウド記号は自動的に補完されます</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="interval-group">
+          <!-- Lucide: refresh-cw -->
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+            <path d="M8 16H3v5"/>
+          </svg>
+          <label for="intervalSelect">更新間隔:</label>
+          <select id="intervalSelect">
+            <option value="1500">1.5秒</option>
+            <option value="2000" selected>2秒</option>
+            <option value="5000">5秒</option>
+            <option value="10000">10秒</option>
+          </select>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" id="stopBtn" class="btn-secondary" disabled>
+            <!-- Lucide: square -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2"/>
+            </svg>
+            停止
+          </button>
+          <button type="button" id="startBtn" class="btn-primary">
+            <!-- Lucide: play -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="6 3 20 12 6 21 6 3"/>
+            </svg>
+            監視開始
+          </button>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner" role="alert">
+        <!-- Lucide: alert-circle -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+        </svg>
+        <span id="errorMessage">エラーが発生しました</span>
+      </div>
+    </section>
+
+    <!-- リアルタイム表示カード -->
+    <section class="card">
+      <div class="monitor-panel">
+        <div class="monitor-top">
+          <div class="var-tag">
+            <!-- Lucide: cloud -->
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span id="displayVarName">未指定</span>
+          </div>
+
+          <button type="button" id="copyBtn" class="copy-btn" disabled>
+            <!-- Lucide: copy -->
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            <span id="copyBtnText">コピー</span>
+          </button>
+        </div>
+
+        <div id="valueDisplay" class="value-display is-placeholder">
+          GAS URL・プロジェクトID・変数名を入力して「監視開始」を押してください
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">
+              <!-- Lucide: user -->
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+              最終更新ユーザー
+            </span>
+            <span id="metaUser" class="meta-value">-</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">
+              <!-- Lucide: clock -->
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              変数変更時刻
+            </span>
+            <span id="metaVarTime" class="meta-value">-</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">
+              <!-- Lucide: activity -->
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+              </svg>
+              最終取得時刻
+            </span>
+            <span id="metaFetchTime" class="meta-value">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 変更履歴カード -->
+    <section class="card">
+      <div class="history-header">
+        <div class="history-title">
+          <!-- Lucide: history -->
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+          </svg>
+          取得ログ履歴（直近10件）
+        </div>
+      </div>
+      <ul id="historyList" class="history-list">
+        <li class="history-item" style="color: var(--text-muted); justify-content: center;">
+          履歴はまだありません
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const SECRET_TOKEN = "scratch-proxy-2026";
+
+    const gasUrlInput = document.getElementById("gasUrlInput");
+    const projectIdInput = document.getElementById("projectIdInput");
+    const varNameInput = document.getElementById("varNameInput");
+    const intervalSelect = document.getElementById("intervalSelect");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyBtnText = document.getElementById("copyBtnText");
+
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const iconSun = document.getElementById("iconSun");
+    const iconMoon = document.getElementById("iconMoon");
+
+    const errorBanner = document.getElementById("errorBanner");
+    const errorMessage = document.getElementById("errorMessage");
+
+    const displayVarName = document.getElementById("displayVarName");
+    const valueDisplay = document.getElementById("valueDisplay");
+    const metaUser = document.getElementById("metaUser");
+    const metaVarTime = document.getElementById("metaVarTime");
+    const metaFetchTime = document.getElementById("metaFetchTime");
+    const historyList = document.getElementById("historyList");
+
+    let timerId = null;
+    let lastTimestamp = null;
+    let currentValue = null;
+    let historyItems = [];
+
+    // 入力値の復元
+    gasUrlInput.value = localStorage.getItem("scratch_monitor_gas_url") || "";
+    projectIdInput.value = localStorage.getItem("scratch_monitor_project_id") || "";
+    varNameInput.value = localStorage.getItem("scratch_monitor_var_name") || "";
+
+    // テーマ設定の初期化（確実に data-theme を body に反映）
+    function applyTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      localStorage.setItem("scratch_monitor_theme", theme);
+      if (theme === "light") {
+        iconSun.style.display = "none";
+        iconMoon.style.display = "block";
+      } else {
+        iconSun.style.display = "block";
+        iconMoon.style.display = "none";
+      }
+    }
+
+    const savedTheme = localStorage.getItem("scratch_monitor_theme") || "dark";
+    applyTheme(savedTheme);
+
+    themeToggleBtn.addEventListener("click", () => {
+      const current = document.body.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    function normalizeVarName(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return "";
+      return trimmed.startsWith("\u2601") ? trimmed : `\u2601 ${trimmed}`;
+    }
+
+    function formatTime(dateObj) {
+      return dateObj.toLocaleTimeString("ja-JP", {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorBanner.classList.add("visible");
+    }
+
+    function hideError() {
+      errorBanner.classList.remove("visible");
+    }
+
+    function triggerFlash() {
+      valueDisplay.classList.remove("flash-update");
+      void valueDisplay.offsetWidth;
+      valueDisplay.classList.add("flash-update");
+      setTimeout(() => {
+        valueDisplay.classList.remove("flash-update");
+      }, 450);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderHistory() {
+      if (historyItems.length === 0) {
+        historyList.innerHTML = `<li class="history-item" style="color: var(--text-muted); justify-content: center;">履歴はまだありません</li>`;
+        return;
+      }
+
+      historyList.innerHTML = historyItems.map(item => `
+        <li class="history-item">
+          <span class="history-val">${escapeHtml(String(item.value))}</span>
+          <span class="history-meta">
+            <span>${escapeHtml(item.user)}</span>
+            <span>${item.time}</span>
+          </span>
+        </li>
+      `).join("");
+    }
+
+    async function fetchCloudVariable(gasBaseUrl, projectId, targetVarName) {
+      const url = new URL(gasBaseUrl);
+      url.searchParams.set("projectid", projectId);
+      url.searchParams.set("origin", window.location.origin);
+      url.searchParams.set("token", SECRET_TOKEN);
+
+      try {
+        const res = await fetch(url.toString(), {
+          method: "GET",
+          mode: "cors"
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTPエラー (${res.status})`);
+        }
+
+        const data = await res.json();
+        metaFetchTime.textContent = formatTime(new Date());
+
+        if (data && !Array.isArray(data) && data.error) {
+          throw new Error(data.error);
+        }
+
+        if (!Array.isArray(data)) {
+          throw new Error("不正なレスポンス形式です");
+        }
+
+        const targetNoSpace = targetVarName.replace(/^\u2601\s*/, "\u2601");
+        const matched = data.find(entry => {
+          if (!entry || !entry.name) return false;
+          const entryNormalized = entry.name.replace(/^\u2601\s*/, "\u2601");
+          return entryNormalized === targetNoSpace && entry.verb === "set_var";
+        });
+
+        hideError();
+
+        if (!matched) {
+          valueDisplay.textContent = "直近100件のログ内に該当変数が見つかりません";
+          valueDisplay.classList.add("is-placeholder");
+          copyBtn.disabled = true;
+          return;
+        }
+
+        const isUpdated = lastTimestamp !== matched.timestamp || currentValue !== matched.value;
+        currentValue = matched.value;
+        lastTimestamp = matched.timestamp;
+
+        valueDisplay.textContent = matched.value;
+        valueDisplay.classList.remove("is-placeholder");
+        copyBtn.disabled = false;
+
+        const varDateStr = matched.timestamp ? formatTime(new Date(matched.timestamp)) : "-";
+        metaUser.textContent = matched.user || "不明";
+        metaVarTime.textContent = varDateStr;
+
+        if (isUpdated) {
+          triggerFlash();
+          historyItems.unshift({
+            value: matched.value,
+            user: matched.user || "不明",
+            time: varDateStr
+          });
+          if (historyItems.length > 10) {
+            historyItems.pop();
+          }
+          renderHistory();
+        }
+      } catch (err) {
+        console.error("Fetch Error:", err);
+        showError(`データ取得に失敗しました: ${err.message}`);
+      }
+    }
+
+    function startMonitoring() {
+      const gasBaseUrl = gasUrlInput.value.trim();
+      const projectId = projectIdInput.value.trim();
+      const targetVarName = normalizeVarName(varNameInput.value);
+
+      if (!gasBaseUrl) {
+        showError("GASプロキシのURLを入力してください。");
+        return;
+      }
+      if (!projectId || !/^\d+$/.test(projectId)) {
+        showError("有効な数値のプロジェクトIDを入力してください。");
+        return;
+      }
+      if (!targetVarName) {
+        showError("監視するクラウド変数名を入力してください。");
+        return;
+      }
+
+      localStorage.setItem("scratch_monitor_gas_url", gasBaseUrl);
+      localStorage.setItem("scratch_monitor_project_id", projectId);
+      localStorage.setItem("scratch_monitor_var_name", varNameInput.value.trim());
+
+      stopMonitoring();
+      hideError();
+
+      lastTimestamp = null;
+      currentValue = null;
+      historyItems = [];
+      renderHistory();
+
+      displayVarName.textContent = targetVarName;
+      valueDisplay.textContent = "データを取得中...";
+      valueDisplay.classList.add("is-placeholder");
+
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      gasUrlInput.disabled = true;
+      projectIdInput.disabled = true;
+      varNameInput.disabled = true;
+
+      const intervalMs = Number(intervalSelect.value);
+      fetchCloudVariable(gasBaseUrl, projectId, targetVarName);
+      timerId = setInterval(() => {
+        fetchCloudVariable(gasBaseUrl, projectId, targetVarName);
+      }, intervalMs);
+    }
+
+    function stopMonitoring() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      gasUrlInput.disabled = false;
+      projectIdInput.disabled = false;
+      varNameInput.disabled = false;
+    }
+
+    startBtn.addEventListener("click", startMonitoring);
+    stopBtn.addEventListener("click", stopMonitoring);
+
+    intervalSelect.addEventListener("change", () => {
+      if (timerId !== null) {
+        startMonitoring();
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (currentValue === null) return;
+      try {
+        await navigator.clipboard.writeText(String(currentValue));
+        copyBtnText.textContent = "コピー完了";
+        setTimeout(() => {
+          copyBtnText.textContent = "コピー";
+        }, 1500);
+      } catch {
+        showError("クリップボードへのコピーに失敗しました。");
+      }
+    });
+  </script>
+</body>
+</html>
